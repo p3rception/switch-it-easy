@@ -17,13 +17,18 @@ func axTitle(_ window: AXUIElement) -> String? {
     return titleRef as? String
 }
 
+let editorBundleIds: Set<String> = [
+    "com.microsoft.VSCode",
+    "com.microsoft.VSCodeInsiders",
+    "com.vscodium",
+    "com.todesktop.230313mzl4w4u92", // Cursor
+    "com.exafunction.windsurf",
+]
+
 func listWindows() {
     let apps = NSWorkspace.shared.runningApplications
     for app in apps {
-        let name = app.localizedName ?? ""
-        let bundleId = app.bundleIdentifier ?? ""
-        if name == "Electron" || name.contains("Code") || name.contains("Cursor")
-            || bundleId.contains("cursor") || bundleId.contains("vscode") {
+        if editorBundleIds.contains(app.bundleIdentifier ?? "") {
             let pid = app.processIdentifier
             var focusedRef: CFTypeRef?
             AXUIElementCopyAttributeValue(AXUIElementCreateApplication(pid), kAXFocusedWindowAttribute as CFString, &focusedRef)
