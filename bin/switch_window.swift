@@ -1,7 +1,8 @@
 import Cocoa
 
 // Usage:
-//   switch_window list                     — list "pid\tindex\ttitle" per line
+//   switch_window list                     — list "pid\tindex\tcurrent\ttitle" per line,
+//                                            current is 1 for the focused window of the active app
 //   switch_window raise PID INDEX [TITLE]  — raise the window titled TITLE, else the one at INDEX
 
 func axWindows(_ pid: Int32) -> [AXUIElement] {
@@ -24,9 +25,12 @@ func listWindows() {
         if name == "Electron" || name.contains("Code") || name.contains("Cursor")
             || bundleId.contains("cursor") || bundleId.contains("vscode") {
             let pid = app.processIdentifier
+            var focusedRef: CFTypeRef?
+            AXUIElementCopyAttributeValue(AXUIElementCreateApplication(pid), kAXFocusedWindowAttribute as CFString, &focusedRef)
             for (i, window) in axWindows(pid).enumerated() {
                 if let title = axTitle(window), !title.isEmpty {
-                    print("\(pid)\t\(i)\t\(title)")
+                    let current = app.isActive && focusedRef != nil && CFEqual(window, focusedRef) ? 1 : 0
+                    print("\(pid)\t\(i)\t\(current)\t\(title)")
                 }
             }
         }
