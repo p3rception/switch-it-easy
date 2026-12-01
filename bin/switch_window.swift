@@ -1,8 +1,20 @@
 import Cocoa
 
 // Usage:
-//   switch_window list              — list "pid\tindex\ttitle" per line
-//   switch_window raise PID INDEX   — raise window by index (no title search)
+//   switch_window list                     — list "pid\tindex\ttitle" per line
+//   switch_window raise PID INDEX [TITLE]  — raise the window titled TITLE, else the one at INDEX
+
+func axWindows(_ pid: Int32) -> [AXUIElement] {
+    var windowsRef: CFTypeRef?
+    AXUIElementCopyAttributeValue(AXUIElementCreateApplication(pid), kAXWindowsAttribute as CFString, &windowsRef)
+    return windowsRef as? [AXUIElement] ?? []
+}
+
+func axTitle(_ window: AXUIElement) -> String? {
+    var titleRef: CFTypeRef?
+    AXUIElementCopyAttributeValue(window, kAXTitleAttribute as CFString, &titleRef)
+    return titleRef as? String
+}
 
 func listWindows() {
     let apps = NSWorkspace.shared.runningApplications
@@ -12,28 +24,24 @@ func listWindows() {
         if name == "Electron" || name.contains("Code") || name.contains("Cursor")
             || bundleId.contains("cursor") || bundleId.contains("vscode") {
             let pid = app.processIdentifier
-            let appRef = AXUIElementCreateApplication(pid)
-            var windowsRef: CFTypeRef?
-            AXUIElementCopyAttributeValue(appRef, kAXWindowsAttribute as CFString, &windowsRef)
-            if let windows = windowsRef as? [AXUIElement] {
-                for (i, window) in windows.enumerated() {
-                    var titleRef: CFTypeRef?
-                    AXUIElementCopyAttributeValue(window, kAXTitleAttribute as CFString, &titleRef)
-                    if let title = titleRef as? String, !title.isEmpty {
-                        print("\(pid)\t\(i)\t\(title)")
-                    }
+            for (i, window) in axWindows(pid).enumerated() {
+                if let title = axTitle(window), !title.isEmpty {
+                    print("\(pid)\t\(i)\t\(title)")
                 }
             }
         }
     }
 }
 
-func raiseWindow(pid: Int32, index: Int) {
-    let appRef = AXUIElementCreateApplication(pid)
-    var windowsRef: CFTypeRef?
-    AXUIElementCopyAttributeValue(appRef, kAXWindowsAttribute as CFString, &windowsRef)
-    if let windows = windowsRef as? [AXUIElement], index < windows.count {
-        AXUIElementPerformAction(windows[index], kAXRaiseAction as CFString)
+// The window list is in front-to-back order, so an index saved at list time goes stale
+// as soon as another window comes to the front. The title is looked up again here.
+func raiseWindow(pid: Int32, index: Int, title: String?) {
+    let windows = axWindows(pid)
+    // ponytail: first exact title match wins; two windows with identical titles can raise the wrong one
+    let target = windows.first { title != nil && axTitle($0) == title }
+        ?? (index < windows.count ? windows[index] : nil)
+    if let target {
+        AXUIElementPerformAction(target, kAXRaiseAction as CFString)
     }
     if let app = NSRunningApplication(processIdentifier: pid) {
         app.activate()
@@ -46,8 +54,8 @@ if args.count >= 2 && args[1] == "list" {
 } else if args.count >= 4 && args[1] == "raise",
           let pid = Int32(args[2]),
           let idx = Int(args[3]) {
-    raiseWindow(pid: pid, index: idx)
+    raiseWindow(pid: pid, index: idx, title: args.count >= 5 ? args[4] : nil)
 } else {
-    fputs("Usage: switch_window list | switch_window raise PID INDEX\n", stderr)
+    fputs("Usage: switch_window list | switch_window raise PID INDEX [TITLE]\n", stderr)
     exit(1)
 }

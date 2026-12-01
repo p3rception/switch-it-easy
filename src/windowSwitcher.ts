@@ -11,7 +11,7 @@ export function switchToWindow(windowTitle: string, pid?: number, windowIndex?: 
   // Fast path: precompiled Swift binary with index — ~150ms
   if (pid != null && windowIndex != null && binaryPath) {
     return new Promise((resolve, reject) => {
-      execFile(binaryPath!, ['raise', String(pid), String(windowIndex)], { timeout: 3000 }, (error) => {
+      execFile(binaryPath!, ['raise', String(pid), String(windowIndex), windowTitle], { timeout: 3000 }, (error) => {
         if (error) { reject(error); } else { resolve(); }
       });
     });
