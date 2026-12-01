@@ -16,8 +16,13 @@ export function activate(context: vscode.ExtensionContext) {
     vscode.commands.registerCommand('switchItEasy.refresh', refreshAll)
   );
 
-  // Auto-refresh every 5 seconds
-  const interval = setInterval(refreshAll, 5000);
+  // Background windows skip polling: their icons are not visible and
+  // onDidChangeWindowState refreshes them when they regain focus.
+  const interval = setInterval(() => {
+    if (vscode.window.state.focused) {
+      refreshAll();
+    }
+  }, 5000);
   context.subscriptions.push({ dispose: () => clearInterval(interval) });
 
   context.subscriptions.push(
