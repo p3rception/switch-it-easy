@@ -50,6 +50,11 @@ func raiseWindow(pid: Int32, index: Int, title: String?) {
 
 let args = CommandLine.arguments
 if args.count >= 2 && args[1] == "list" {
+    // Without the permission AX returns no windows, which looks the same as having none open.
+    guard AXIsProcessTrusted() else {
+        fputs("Accessibility permission missing\n", stderr)
+        exit(2)
+    }
     listWindows()
 } else if args.count >= 4 && args[1] == "raise",
           let pid = Int32(args[2]),

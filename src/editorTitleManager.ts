@@ -8,6 +8,7 @@ const MAX_SLOTS = 10;
 export class EditorTitleManager {
   private disposables: vscode.Disposable[] = [];
   private windowData: WindowInfo[] = [];
+  private warnedAboutPermission = false;
 
   constructor(_context: vscode.ExtensionContext) {
     for (let i = 0; i < MAX_SLOTS; i++) {
@@ -31,7 +32,20 @@ export class EditorTitleManager {
     let windows: WindowInfo[];
     try {
       windows = await discoverWindows();
-    } catch {
+    } catch (err: any) {
+      // switch_window exits with 2 when Accessibility permission is missing
+      if (err?.code === 2 && !this.warnedAboutPermission) {
+        this.warnedAboutPermission = true;
+        const open = 'Open Settings';
+        vscode.window.showWarningMessage(
+          `Switch It Easy needs Accessibility permission. Enable ${vscode.env.appName} in System Settings > Privacy & Security > Accessibility.`,
+          open,
+        ).then(choice => {
+          if (choice === open) {
+            vscode.env.openExternal(vscode.Uri.parse('x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility'));
+          }
+        });
+      }
       windows = [];
     }
 
