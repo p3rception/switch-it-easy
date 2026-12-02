@@ -56,9 +56,14 @@ export class EditorTitleManager {
   private windowData: WindowInfo[] = [];
   private warnedAboutPermission = false;
   private slotsDir: string;
+  private manifestPath: string | undefined;
 
   constructor(context: vscode.ExtensionContext) {
     this.slotsDir = path.join(context.extensionPath, 'media', 'slots');
+    // When run from source, extensionPath is the repo; leave its package.json alone.
+    this.manifestPath = context.extensionMode === vscode.ExtensionMode.Production
+      ? path.join(context.extensionPath, 'package.json')
+      : undefined;
     for (let i = 0; i < MAX_SLOTS; i++) {
       const idx = i;
       const handler = () => {
@@ -98,7 +103,10 @@ export class EditorTitleManager {
     }
 
     this.windowData = windows;
-    const customLabels = vscode.workspace.getConfiguration('switchItEasy').get<Record<string, unknown>>('labels', {});
+    const config = vscode.workspace.getConfiguration('switchItEasy');
+    const customLabels = config.get<Record<string, unknown>>('labels', {});
+    const hoverNames = config.get<Record<string, unknown>>('hoverNames', {});
+    const hoverTitles: string[] = [];
 
     for (let i = 0; i < MAX_SLOTS; i++) {
       const peacock = windows[i]?.color;
@@ -110,7 +118,10 @@ export class EditorTitleManager {
         : slotLabel(name);
       writeIfChanged(path.join(this.slotsDir, `slot${i}.svg`), labelIcon(color, label, false));
       writeIfChanged(path.join(this.slotsDir, `slot${i}_cur.svg`), labelIcon(color, label, true));
+      const hover = hoverNames[name];
+      hoverTitles.push(typeof hover === 'string' && hover.trim() ? hover.trim() : name || `Window ${i + 1}`);
     }
+    this.writeHoverTitles(hoverTitles);
 
     for (let i = 0; i < MAX_SLOTS; i++) {
       const win = windows[i];
@@ -118,6 +129,29 @@ export class EditorTitleManager {
       const current = visible && win.isCurrent;
       vscode.commands.executeCommand('setContext', `switchItEasy.slot${i}visible`, visible);
       vscode.commands.executeCommand('setContext', `switchItEasy.slot${i}current`, current);
+    }
+  }
+
+  // Hover text is the command title from package.json, which VS Code reads only when a
+  // window loads. Rewriting the installed manifest makes new titles show after a reload.
+  private writeHoverTitles(titles: string[]): void {
+    if (!this.manifestPath) { return; }
+    try {
+      const manifest = JSON.parse(fs.readFileSync(this.manifestPath, 'utf8'));
+      let changed = false;
+      for (const cmd of manifest.contributes.commands) {
+        const m = /^switchItEasy\.slot(\d+)(cur)?$/.exec(cmd.command);
+        if (m && titles[+m[1]] !== undefined && cmd.title !== titles[+m[1]]) {
+          cmd.title = titles[+m[1]];
+          changed = true;
+        }
+      }
+      if (!changed) { return; }
+      const tmp = `${this.manifestPath}.${process.pid}.tmp`;
+      fs.writeFileSync(tmp, JSON.stringify(manifest, null, 2) + '\n');
+      fs.renameSync(tmp, this.manifestPath);
+    } catch (err) {
+      console.error('Switch It Easy: could not update hover titles', err);
     }
   }
 

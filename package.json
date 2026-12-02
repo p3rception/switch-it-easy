@@ -56,6 +56,7 @@
     "commands": [
       { "command": "switchItEasy.refresh", "title": "Switch It Easy: Refresh Windows", "icon": "$(refresh)" },
       { "command": "switchItEasy.setLabel", "title": "Switch It Easy: Set Label for This Window" },
+      { "command": "switchItEasy.setHoverName", "title": "Switch It Easy: Set Hover Name for This Window" },
       { "command": "switchItEasy.slot0", "title": "Window 1", "icon": { "dark": "media/slots/slot0.svg", "light": "media/slots/slot0.svg" } },
       { "command": "switchItEasy.slot0cur", "title": "Window 1 (current)", "icon": { "dark": "media/slots/slot0_cur.svg", "light": "media/slots/slot0_cur.svg" } },
       { "command": "switchItEasy.slot1", "title": "Window 2", "icon": { "dark": "media/slots/slot1.svg", "light": "media/slots/slot1.svg" } },
@@ -80,6 +81,13 @@
     "configuration": {
       "title": "Switch It Easy",
       "properties": {
+        "switchItEasy.hoverNames": {
+          "type": "object",
+          "scope": "application",
+          "default": {},
+          "additionalProperties": { "type": "string" },
+          "markdownDescription": "Custom hover text for title bar icons, keyed by workspace name. Windows without one show the workspace name. Takes effect after a window reload. Set one from the Command Palette with **Switch It Easy: Set Hover Name for This Window**."
+        },
         "switchItEasy.labels": {
           "type": "object",
           "scope": "application",

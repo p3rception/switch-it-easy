@@ -15,7 +15,8 @@ export function activate(context: vscode.ExtensionContext) {
 
   context.subscriptions.push(
     vscode.commands.registerCommand('switchItEasy.refresh', refreshAll),
-    vscode.commands.registerCommand('switchItEasy.setLabel', setLabelForThisWindow)
+    vscode.commands.registerCommand('switchItEasy.setLabel', setLabelForThisWindow),
+    vscode.commands.registerCommand('switchItEasy.setHoverName', setHoverNameForThisWindow)
   );
 
   // Background windows skip polling: their icons are not visible and
@@ -37,7 +38,7 @@ export function activate(context: vscode.ExtensionContext) {
 
   context.subscriptions.push(
     vscode.workspace.onDidChangeConfiguration((e) => {
-      if (e.affectsConfiguration('peacock') || e.affectsConfiguration('switchItEasy.labels')) {
+      if (e.affectsConfiguration('peacock') || e.affectsConfiguration('switchItEasy')) {
         refreshAll();
       }
     })
@@ -47,24 +48,55 @@ export function activate(context: vscode.ExtensionContext) {
   refreshAll();
 }
 
-async function setLabelForThisWindow(): Promise<void> {
+// Edits this window's entry in a user-level {workspace name: text} setting.
+async function editWindowSetting(
+  key: 'labels' | 'hoverNames',
+  options: { what: string; placeHolder: string; prompt: string; maxLength?: number },
+): Promise<string | undefined> {
   if (!vscode.workspace.name) {
-    vscode.window.showInformationMessage('Open a folder or workspace to give its window a label.');
-    return;
+    vscode.window.showInformationMessage(`Open a folder or workspace to set its ${options.what}.`);
+    return undefined;
   }
   const name = normalizeWorkspaceName(vscode.workspace.name);
   const config = vscode.workspace.getConfiguration('switchItEasy');
-  const labels = { ...config.get<Record<string, string>>('labels', {}) };
+  const values = { ...config.get<Record<string, string>>(key, {}) };
+  const { maxLength } = options;
   const input = await vscode.window.showInputBox({
-    title: `Title bar label for ${name}`,
-    value: labels[name] ?? '',
+    title: `${options.what[0].toUpperCase()}${options.what.slice(1)} for ${name}`,
+    value: values[name] ?? '',
+    placeHolder: options.placeHolder,
+    prompt: options.prompt,
+    validateInput: (value) => maxLength && Array.from(value.trim()).length > maxLength ? `Use at most ${maxLength} characters` : undefined,
+  });
+  if (input === undefined) { return undefined; }
+  if (input.trim()) { values[name] = input.trim(); } else { delete values[name]; }
+  await config.update(key, values, vscode.ConfigurationTarget.Global);
+  return input;
+}
+
+async function setLabelForThisWindow(): Promise<void> {
+  const name = normalizeWorkspaceName(vscode.workspace.name ?? '');
+  await editWindowSetting('labels', {
+    what: 'title bar label',
     placeHolder: slotLabel(name),
     prompt: `Up to ${MAX_LABEL_LENGTH} characters. Leave empty to use the automatic label.`,
-    validateInput: (value) => Array.from(value.trim()).length > MAX_LABEL_LENGTH ? `Use at most ${MAX_LABEL_LENGTH} characters` : undefined,
+    maxLength: MAX_LABEL_LENGTH,
+  });
+}
+
+async function setHoverNameForThisWindow(): Promise<void> {
+  const name = normalizeWorkspaceName(vscode.workspace.name ?? '');
+  const input = await editWindowSetting('hoverNames', {
+    what: 'hover name',
+    placeHolder: name,
+    prompt: 'Shown when hovering this window\'s title bar icon. Leave empty to show the workspace name.',
   });
   if (input === undefined) { return; }
-  if (input.trim()) { labels[name] = input.trim(); } else { delete labels[name]; }
-  await config.update('labels', labels, vscode.ConfigurationTarget.Global);
+  const reload = 'Reload Window';
+  const choice = await vscode.window.showInformationMessage('Hover names update after a window reload. Reload other windows the same way.', reload);
+  if (choice === reload) {
+    vscode.commands.executeCommand('workbench.action.reloadWindow');
+  }
 }
 
 export function deactivate() {}
