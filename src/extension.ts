@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import { EditorTitleManager, MAX_LABEL_LENGTH, slotLabel } from './editorTitleManager';
 import { initSwitcher } from './windowSwitcher';
-import { initDiscovery, normalizeWorkspaceName, publishOwnColor } from './windowDiscovery';
+import { initDiscovery, normalizeWorkspaceName, publishOwnWindow } from './windowDiscovery';
 
 export function activate(context: vscode.ExtensionContext) {
   initSwitcher(context.extensionPath);
@@ -9,7 +9,7 @@ export function activate(context: vscode.ExtensionContext) {
   const editorTitle = new EditorTitleManager(context);
 
   const refreshAll = () => {
-    publishOwnColor();
+    publishOwnWindow();
     editorTitle.refresh();
   };
 

@@ -69,7 +69,7 @@ export class EditorTitleManager {
       const handler = () => {
         const win = this.windowData[idx];
         if (win) {
-          switchToWindow(win.title, win.pid, win.windowIndex).catch((err: any) => {
+          switchToWindow(win).catch((err: any) => {
             vscode.window.showErrorMessage(`Failed to switch: ${err.message}`);
           });
         }

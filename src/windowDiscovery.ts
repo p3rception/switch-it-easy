@@ -5,12 +5,12 @@ import * as vscode from 'vscode';
 import { WindowInfo } from './types';
 
 let binaryPath: string | undefined;
-let colorRegistryPath: string | undefined;
+let registryPath: string | undefined;
 
 export function initDiscovery(extensionPath: string, globalStoragePath: string): void {
   binaryPath = path.join(extensionPath, 'bin', 'switch_window');
   fs.mkdirSync(globalStoragePath, { recursive: true });
-  colorRegistryPath = path.join(globalStoragePath, 'colors.json');
+  registryPath = path.join(globalStoragePath, 'colors.json');
 }
 
 // Window titles and vscode.workspace.name end in "name", "name (Workspace)"
@@ -19,34 +19,65 @@ export function normalizeWorkspaceName(name: string): string {
   return name.replace(/\s*\[[^\]]*\]\s*$/, '').replace(/\s*\(Workspace\)\s*$/, '').trim();
 }
 
-function readColorRegistry(): Record<string, string> {
+// What each window records about itself so the others can show and reach it.
+interface RegistryEntry {
+  color?: string;
+  uri?: string;            // folder or .code-workspace URI, used to focus the window from another desktop
+  workspaceFile?: boolean;
+  pid?: number;            // extension host PID; the entry is stale once it exits
+}
+
+function readRegistry(): Record<string, RegistryEntry> {
   try {
-    return JSON.parse(fs.readFileSync(colorRegistryPath!, 'utf8'));
+    const raw: Record<string, unknown> = JSON.parse(fs.readFileSync(registryPath!, 'utf8'));
+    // Older registries stored a plain color string per window.
+    return Object.fromEntries(Object.entries(raw).map(([k, v]) => [k, typeof v === 'string' ? { color: v } : v as RegistryEntry]));
   } catch {
     return {};
   }
 }
 
-// A window can only read its own Peacock setting, so each window records
-// its color in a registry file shared by all windows.
-export function publishOwnColor(): void {
-  if (!colorRegistryPath || !vscode.workspace.name) { return; }
+function isAlive(pid?: number): boolean {
+  if (!pid) { return false; }
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (err: any) {
+    return err.code === 'EPERM';
+  }
+}
+
+// A window can only read its own Peacock setting and location, so each window
+// records them in a registry file shared by all windows.
+export function publishOwnWindow(): void {
+  if (!registryPath || !vscode.workspace.name) { return; }
   const name = normalizeWorkspaceName(vscode.workspace.name);
   const peacock = vscode.workspace.getConfiguration('peacock');
   const setting = peacock.get<string>('color') || (vscode.env.remoteName ? peacock.get<string>('remoteColor') : '') || '';
-  const color = /^#[0-9a-f]{3,8}$/i.test(setting) ? setting : '';
+  const color = /^#[0-9a-f]{3,8}$/i.test(setting) ? setting : undefined;
+  const target = vscode.workspace.workspaceFile ?? vscode.workspace.workspaceFolders?.[0]?.uri;
+  // Untitled workspaces have no file VS Code could open again.
+  const uri = target && target.scheme !== 'untitled' ? target.toString() : undefined;
+  const entry: RegistryEntry = { color, uri, workspaceFile: vscode.workspace.workspaceFile ? true : undefined, pid: process.pid };
 
-  const colors = readColorRegistry();
-  if ((colors[name] ?? '') === color) { return; }
-  if (color) { colors[name] = color; } else { delete colors[name]; }
+  const registry = readRegistry();
+  let changed = JSON.stringify(registry[name]) !== JSON.stringify(entry);
+  for (const [key, value] of Object.entries(registry)) {
+    if (key !== name && !isAlive(value.pid)) {
+      delete registry[key];
+      changed = true;
+    }
+  }
+  if (!changed) { return; }
+  registry[name] = entry;
   // ponytail: read-modify-write without a lock. Windows restored at the same moment can drop
   // each other's entry; each window rewrites its own on its next focused refresh.
   try {
-    const tmp = `${colorRegistryPath}.${process.pid}.tmp`;
-    fs.writeFileSync(tmp, JSON.stringify(colors, null, 2));
-    fs.renameSync(tmp, colorRegistryPath);
+    const tmp = `${registryPath}.${process.pid}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(registry, null, 2));
+    fs.renameSync(tmp, registryPath);
   } catch (err) {
-    console.error('Switch It Easy: could not write color registry', err);
+    console.error('Switch It Easy: could not write window registry', err);
   }
 }
 
@@ -63,7 +94,7 @@ export function discoverWindows(): Promise<WindowInfo[]> {
         return;
       }
 
-      const colors = readColorRegistry();
+      const registry = readRegistry();
       const lines = stdout.trim().split('\n').filter(l => l.length > 0);
 
       const windows: WindowInfo[] = lines
@@ -80,10 +111,18 @@ export function discoverWindows(): Promise<WindowInfo[]> {
         .map(({ pid, windowIndex, isCurrent, title }) => {
           const parts = title.split('\u2014');
           const workspaceName = normalizeWorkspaceName(parts[parts.length - 1] || '');
-          return { title, workspaceName, isCurrent, pid, windowIndex, color: colors[workspaceName] };
+          return { title, workspaceName, isCurrent, pid, windowIndex, color: registry[workspaceName]?.color } as WindowInfo;
         })
-        .filter(w => w.workspaceName.length > 0)
-        .sort((a, b) => a.workspaceName.localeCompare(b.workspaceName, undefined, { sensitivity: 'base' }));
+        .filter(w => w.workspaceName.length > 0);
+
+      // Accessibility only lists windows on the current desktop; the rest come from the registry.
+      const listed = new Set(windows.map(w => w.workspaceName));
+      for (const [workspaceName, entry] of Object.entries(registry)) {
+        if (!listed.has(workspaceName) && entry.uri && isAlive(entry.pid)) {
+          windows.push({ title: '', workspaceName, isCurrent: false, color: entry.color, uri: entry.uri, workspaceFile: entry.workspaceFile });
+        }
+      }
+      windows.sort((a, b) => a.workspaceName.localeCompare(b.workspaceName, undefined, { sensitivity: 'base' }));
 
       resolve(windows);
     });
