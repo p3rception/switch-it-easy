@@ -1,13 +1,13 @@
 # Switch It Easy — Instant Window Switcher for VS Code
 
-> Stop wasting time hunting through your taskbar. Switch between VS Code windows with a single click, right from the editor title bar.
+> Stop wasting time hunting through your taskbar. Switch between VS Code windows with a single click, right from the title bar.
 
 <p align="center">
   <img src="media/icon.png" alt="Switch It Easy" width="128" />
 </p>
 
 <p align="center">
-  <img src="media/screenshot.png" alt="Switch It Easy in action — colorful window icons in the editor title bar" />
+  <img src="media/screenshot.png" alt="Switch It Easy in action — colorful window icons in the title bar" />
 </p>
 
 ---
@@ -18,13 +18,13 @@ You're a developer. You have 5, 6, maybe 8 VS Code windows open at once — one 
 
 ## The Solution
 
-**Switch It Easy** puts colorful, distinct icons directly into your editor title bar — one per open window. Each window gets its own unique color. The current window glows with a solid fill. Other windows appear as subtle outlines. Click any icon — boom, you're there. No menus. No keyboard shortcuts to memorize. No context switching overhead.
+**Switch It Easy** puts colorful, distinct icons directly into your title bar — one per open window. Each window gets its own unique color. The current window glows with a solid fill. Other windows appear as subtle outlines. Click any icon — boom, you're there. No menus. No keyboard shortcuts to memorize. No context switching overhead.
 
 ---
 
 ## Features
 
-- **Up to 10 windows** displayed as color-coded icons in the editor title bar
+- **Up to 10 windows** displayed as color-coded icons in the title bar
 - **One-click switching** — click an icon, instantly jump to that window
 - **Visual current window indicator** — solid filled icon for the active window, subtle outlines for others
 - **Alphabetically sorted** by workspace name — consistent order across all your windows
@@ -36,11 +36,10 @@ You're a developer. You have 5, 6, maybe 8 VS Code windows open at once — one 
 ## How It Works
 
 1. **Install** the extension
-2. **Grant Accessibility permission** to your editor (macOS will prompt you)
-3. **Open multiple VS Code windows** — colored icons appear automatically in the editor title bar
-4. **Click any icon** to switch to that window instantly
-
-That's it. No configuration needed. No settings to tweak. It just works.
+2. **Enable the title bar API**: the icons use VS Code's proposed `contribTitleBar` API. Add `"enable-proposed-api": ["takeiteasy.switch-it-easy"]` to `~/.vscode/argv.json` (Command Palette: "Preferences: Configure Runtime Arguments"), then quit and reopen VS Code
+3. **Grant Accessibility permission** to your editor (macOS will prompt you)
+4. **Open multiple VS Code windows** — colored icons appear automatically in the title bar
+5. **Click any icon** to switch to that window instantly
 
 ## Why Switch It Easy?
 
