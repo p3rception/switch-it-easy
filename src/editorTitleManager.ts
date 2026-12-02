@@ -32,8 +32,10 @@ const labelIcon = (color: string, label: string, current: boolean) => `<svg widt
 </svg>
 `;
 
+export const MAX_LABEL_LENGTH = 3;
+
 export const slotLabel = (workspaceName: string) =>
-  workspaceName.replace(/[^\p{L}\p{N}]/gu, '').slice(0, 3).toUpperCase();
+  workspaceName.replace(/[^\p{L}\p{N}]/gu, '').slice(0, MAX_LABEL_LENGTH).toUpperCase();
 
 // Menu icons are fixed file paths in package.json, so the files themselves are
 // rewritten to carry each window's Peacock color.
@@ -95,11 +97,16 @@ export class EditorTitleManager {
     }
 
     this.windowData = windows;
+    const customLabels = vscode.workspace.getConfiguration('switchItEasy').get<Record<string, unknown>>('labels', {});
 
     for (let i = 0; i < MAX_SLOTS; i++) {
       const peacock = windows[i]?.color;
       const color = peacock && /^#[0-9a-f]{3,8}$/i.test(peacock) ? peacock : SLOT_COLORS[i];
-      const label = slotLabel(windows[i]?.workspaceName ?? '');
+      const name = windows[i]?.workspaceName ?? '';
+      const custom = customLabels[name];
+      const label = typeof custom === 'string' && custom.trim()
+        ? Array.from(custom.trim()).slice(0, MAX_LABEL_LENGTH).join('')
+        : slotLabel(name);
       writeIfChanged(path.join(this.slotsDir, `slot${i}.svg`), labelIcon(color, label, false));
       writeIfChanged(path.join(this.slotsDir, `slot${i}_cur.svg`), labelIcon(color, label, true));
     }

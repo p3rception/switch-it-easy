@@ -55,6 +55,7 @@
   "contributes": {
     "commands": [
       { "command": "switchItEasy.refresh", "title": "Switch It Easy: Refresh Windows", "icon": "$(refresh)" },
+      { "command": "switchItEasy.setLabel", "title": "Switch It Easy: Set Label for This Window" },
       { "command": "switchItEasy.slot0", "title": "Window 1", "icon": { "dark": "media/slots/slot0.svg", "light": "media/slots/slot0.svg" } },
       { "command": "switchItEasy.slot0cur", "title": "Window 1 (current)", "icon": { "dark": "media/slots/slot0_cur.svg", "light": "media/slots/slot0_cur.svg" } },
       { "command": "switchItEasy.slot1", "title": "Window 2", "icon": { "dark": "media/slots/slot1.svg", "light": "media/slots/slot1.svg" } },
@@ -76,6 +77,18 @@
       { "command": "switchItEasy.slot9", "title": "Window 10", "icon": { "dark": "media/slots/slot9.svg", "light": "media/slots/slot9.svg" } },
       { "command": "switchItEasy.slot9cur", "title": "Window 10 (current)", "icon": { "dark": "media/slots/slot9_cur.svg", "light": "media/slots/slot9_cur.svg" } }
     ],
+    "configuration": {
+      "title": "Switch It Easy",
+      "properties": {
+        "switchItEasy.labels": {
+          "type": "object",
+          "scope": "application",
+          "default": {},
+          "additionalProperties": { "type": "string", "maxLength": 3 },
+          "markdownDescription": "Custom title bar labels keyed by workspace name, for example `{\"claude-orchestrator\": \"ORC\"}`. Up to 3 characters each. Set one from the Command Palette with **Switch It Easy: Set Label for This Window**."
+        }
+      }
+    },
     "menus": {
       "titleBar": [
         { "command": "switchItEasy.slot0", "when": "switchItEasy.slot0visible && !switchItEasy.slot0current", "group": "0_leading@0" },

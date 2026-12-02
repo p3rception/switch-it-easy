@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
-import { EditorTitleManager } from './editorTitleManager';
+import { EditorTitleManager, MAX_LABEL_LENGTH, slotLabel } from './editorTitleManager';
 import { initSwitcher } from './windowSwitcher';
-import { initDiscovery, publishOwnColor } from './windowDiscovery';
+import { initDiscovery, normalizeWorkspaceName, publishOwnColor } from './windowDiscovery';
 
 export function activate(context: vscode.ExtensionContext) {
   initSwitcher(context.extensionPath);
@@ -14,7 +14,8 @@ export function activate(context: vscode.ExtensionContext) {
   };
 
   context.subscriptions.push(
-    vscode.commands.registerCommand('switchItEasy.refresh', refreshAll)
+    vscode.commands.registerCommand('switchItEasy.refresh', refreshAll),
+    vscode.commands.registerCommand('switchItEasy.setLabel', setLabelForThisWindow)
   );
 
   // Background windows skip polling: their icons are not visible and
@@ -36,7 +37,7 @@ export function activate(context: vscode.ExtensionContext) {
 
   context.subscriptions.push(
     vscode.workspace.onDidChangeConfiguration((e) => {
-      if (e.affectsConfiguration('peacock')) {
+      if (e.affectsConfiguration('peacock') || e.affectsConfiguration('switchItEasy.labels')) {
         refreshAll();
       }
     })
@@ -44,6 +45,26 @@ export function activate(context: vscode.ExtensionContext) {
 
   context.subscriptions.push(editorTitle);
   refreshAll();
+}
+
+async function setLabelForThisWindow(): Promise<void> {
+  if (!vscode.workspace.name) {
+    vscode.window.showInformationMessage('Open a folder or workspace to give its window a label.');
+    return;
+  }
+  const name = normalizeWorkspaceName(vscode.workspace.name);
+  const config = vscode.workspace.getConfiguration('switchItEasy');
+  const labels = { ...config.get<Record<string, string>>('labels', {}) };
+  const input = await vscode.window.showInputBox({
+    title: `Title bar label for ${name}`,
+    value: labels[name] ?? '',
+    placeHolder: slotLabel(name),
+    prompt: `Up to ${MAX_LABEL_LENGTH} characters. Leave empty to use the automatic label.`,
+    validateInput: (value) => Array.from(value.trim()).length > MAX_LABEL_LENGTH ? `Use at most ${MAX_LABEL_LENGTH} characters` : undefined,
+  });
+  if (input === undefined) { return; }
+  if (input.trim()) { labels[name] = input.trim(); } else { delete labels[name]; }
+  await config.update('labels', labels, vscode.ConfigurationTarget.Global);
 }
 
 export function deactivate() {}
