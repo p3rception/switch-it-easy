@@ -10,17 +10,15 @@ const MAX_SLOTS = 10;
 // Fallback for windows without a Peacock color; same as the shipped slot SVGs.
 const SLOT_COLORS = ['#E06C75', '#E5C07B', '#61AFEF', '#98C379', '#C678DD', '#56B6C2', '#D19A66', '#BE5046', '#528BFF', '#ABB2BF'];
 
-const FONT = 'font-family="-apple-system, Helvetica Neue, Helvetica, sans-serif" font-size="6.2" font-weight="700" text-anchor="middle" dominant-baseline="central"';
+const FONT = 'font-family="-apple-system, Helvetica Neue, Helvetica, sans-serif" font-size="12" font-weight="700" text-anchor="middle" dominant-baseline="central"';
 
-const outlineIcon = (color: string, label: string) => `<svg width="16" height="16" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
-  <rect x="1" y="2" width="14" height="12" rx="2" stroke="${color}" stroke-width="1.2" fill="none" opacity="0.6"/>
-  <text x="8" y="8.4" ${FONT} fill="${color}">${label}</text>
-</svg>
-`;
+// Squeezes the label to the icon width (Chromium supports textLength); a single
+// character is left at its natural width instead of being stretched.
+const fit = (label: string) => label.length > 1 ? ' textLength="15.4" lengthAdjust="spacingAndGlyphs"' : '';
 
-const currentIcon = (color: string, label: string) => `<svg width="16" height="16" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
-  <rect x="0.5" y="1.5" width="15" height="13" rx="2.5" fill="${color}"/>
-  <text x="8" y="8.4" ${FONT} fill="#1e1e1e" fill-opacity="0.85">${label}</text>
+const labelIcon = (color: string, label: string, current: boolean) => `<svg width="16" height="16" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+  <text x="8" y="7.2" ${FONT}${fit(label)} fill="${color}">${label}</text>${current ? `
+  <rect x="1" y="14.3" width="14" height="1.7" rx="0.85" fill="${color}"/>` : ''}
 </svg>
 `;
 
@@ -93,8 +91,8 @@ export class EditorTitleManager {
       const peacock = windows[i]?.color;
       const color = peacock && /^#[0-9a-f]{3,8}$/i.test(peacock) ? peacock : SLOT_COLORS[i];
       const label = slotLabel(windows[i]?.workspaceName ?? '');
-      writeIfChanged(path.join(this.slotsDir, `slot${i}.svg`), outlineIcon(color, label));
-      writeIfChanged(path.join(this.slotsDir, `slot${i}_cur.svg`), currentIcon(color, label));
+      writeIfChanged(path.join(this.slotsDir, `slot${i}.svg`), labelIcon(color, label, false));
+      writeIfChanged(path.join(this.slotsDir, `slot${i}_cur.svg`), labelIcon(color, label, true));
     }
 
     for (let i = 0; i < MAX_SLOTS; i++) {
