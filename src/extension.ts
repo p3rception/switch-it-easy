@@ -1,14 +1,15 @@
 import * as vscode from 'vscode';
 import { EditorTitleManager } from './editorTitleManager';
 import { initSwitcher } from './windowSwitcher';
-import { initDiscovery } from './windowDiscovery';
+import { initDiscovery, publishOwnColor } from './windowDiscovery';
 
 export function activate(context: vscode.ExtensionContext) {
   initSwitcher(context.extensionPath);
-  initDiscovery(context.extensionPath);
+  initDiscovery(context.extensionPath, context.globalStorageUri.fsPath);
   const editorTitle = new EditorTitleManager(context);
 
   const refreshAll = () => {
+    publishOwnColor();
     editorTitle.refresh();
   };
 
@@ -33,8 +34,16 @@ export function activate(context: vscode.ExtensionContext) {
     })
   );
 
+  context.subscriptions.push(
+    vscode.workspace.onDidChangeConfiguration((e) => {
+      if (e.affectsConfiguration('peacock')) {
+        refreshAll();
+      }
+    })
+  );
+
   context.subscriptions.push(editorTitle);
-  editorTitle.refresh();
+  refreshAll();
 }
 
 export function deactivate() {}

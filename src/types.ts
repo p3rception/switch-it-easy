@@ -4,4 +4,5 @@ export interface WindowInfo {
   isCurrent: boolean;
   pid?: number;
   windowIndex?: number;
+  color?: string; // Peacock color from the shared registry
 }
