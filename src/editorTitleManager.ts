@@ -13,13 +13,14 @@ const SLOT_COLORS = ['#E06C75', '#E5C07B', '#61AFEF', '#98C379', '#C678DD', '#56
 // SF Pro Bold advance widths in em (ASCII and Greek capitals); other characters count as 1em.
 const CHAR_EM: Record<string, number> = { "!": 0.32, "\"": 0.46, "#": 0.64, "$": 0.65, "%": 0.89, "&": 0.7, "'": 0.27, "(": 0.38, ")": 0.38, "*": 0.45, "+": 0.65, ",": 0.24, "-": 0.44, ".": 0.24, "/": 0.3, "0": 0.66, "1": 0.48, "2": 0.6, "3": 0.63, "4": 0.65, "5": 0.62, "6": 0.65, "7": 0.57, "8": 0.65, "9": 0.65, ":": 0.24, ";": 0.24, "<": 0.65, "=": 0.65, ">": 0.65, "?": 0.53, "@": 0.89, "A": 0.69, "B": 0.64, "C": 0.71, "D": 0.7, "E": 0.57, "F": 0.55, "G": 0.73, "H": 0.73, "I": 0.26, "J": 0.56, "K": 0.65, "L": 0.54, "M": 0.86, "N": 0.71, "O": 0.75, "P": 0.62, "Q": 0.75, "R": 0.64, "S": 0.63, "T": 0.6, "U": 0.71, "V": 0.68, "W": 0.97, "X": 0.69, "Y": 0.67, "Z": 0.63, "[": 0.38, "\\": 0.3, "]": 0.38, "^": 0.65, "_": 0.58, "`": 0.5, "a": 0.55, "b": 0.6, "c": 0.54, "d": 0.6, "e": 0.56, "f": 0.36, "g": 0.59, "h": 0.58, "i": 0.24, "j": 0.24, "k": 0.54, "l": 0.24, "m": 0.86, "n": 0.58, "o": 0.57, "p": 0.59, "q": 0.59, "r": 0.36, "s": 0.51, "t": 0.36, "u": 0.58, "v": 0.53, "w": 0.79, "x": 0.53, "y": 0.54, "z": 0.51, "{": 0.38, "|": 0.24, "}": 0.38, "~": 0.65, "Α": 0.69, "Β": 0.64, "Γ": 0.54, "Δ": 0.68, "Ε": 0.57, "Ζ": 0.63, "Η": 0.73, "Θ": 0.76, "Ι": 0.26, "Κ": 0.65, "Λ": 0.68, "Μ": 0.86, "Ν": 0.71, "Ξ": 0.63, "Ο": 0.75, "Π": 0.73, "Ρ": 0.62, "Σ": 0.62, "Τ": 0.6, "Υ": 0.67, "Φ": 0.87, "Χ": 0.69, "Ψ": 0.82, "Ω": 0.76 };
 
-const MAX_FONT_SIZE = 11;
+// Largest size that leaves room for the current-window bar under the label.
+const FONT_SIZE = 12;
 const MAX_LABEL_WIDTH = 15.4;
 
-// Largest font size at which the label keeps its natural shape inside the 16px icon.
-export function labelFontSize(label: string): number {
+// Horizontal scale that fits the label into the 16px icon at FONT_SIZE; 1 when it already fits.
+export function labelScale(label: string): number {
   const em = Array.from(label).reduce((sum, ch) => sum + (CHAR_EM[ch] ?? 1), 0);
-  return em ? Math.min(MAX_FONT_SIZE, Math.floor(MAX_LABEL_WIDTH / em * 10) / 10) : MAX_FONT_SIZE;
+  return em ? Math.min(1, Math.floor(MAX_LABEL_WIDTH / (em * FONT_SIZE) * 1000) / 1000) : 1;
 }
 
 const escapeXml = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -27,7 +28,7 @@ const escapeXml = (text: string) => text.replace(/&/g, '&amp;').replace(/</g, '&
 const FONT = 'font-family="-apple-system, Helvetica Neue, Helvetica, sans-serif" font-weight="700" text-anchor="middle" dominant-baseline="central"';
 
 const labelIcon = (color: string, label: string, current: boolean) => `<svg width="16" height="16" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
-  <text x="8" y="7.2" ${FONT} font-size="${labelFontSize(label)}" fill="${color}">${escapeXml(label)}</text>${current ? `
+  <text transform="translate(8 7.2) scale(${labelScale(label)} 1)" ${FONT} font-size="${FONT_SIZE}" fill="${color}">${escapeXml(label)}</text>${current ? `
   <rect x="1" y="14.3" width="14" height="1.7" rx="0.85" fill="${color}"/>` : ''}
 </svg>
 `;
