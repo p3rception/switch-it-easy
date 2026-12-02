@@ -10,21 +10,23 @@ const MAX_SLOTS = 10;
 // Fallback for windows without a Peacock color; same as the shipped slot SVGs.
 const SLOT_COLORS = ['#E06C75', '#E5C07B', '#61AFEF', '#98C379', '#C678DD', '#56B6C2', '#D19A66', '#BE5046', '#528BFF', '#ABB2BF'];
 
-const outlineIcon = (color: string) => `<svg width="16" height="16" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
-  <rect x="1.5" y="2.5" width="13" height="11" rx="1.5" stroke="${color}" stroke-width="1.2" fill="none" opacity="0.45"/>
-  <line x1="1.5" y1="5.5" x2="14.5" y2="5.5" stroke="${color}" stroke-width="1.0" opacity="0.45"/>
-  <line x1="4" y1="8" x2="12" y2="8" stroke="${color}" stroke-width="1.0" stroke-linecap="round" opacity="0.45"/>
-  <line x1="4" y1="10.5" x2="10" y2="10.5" stroke="${color}" stroke-width="1.0" stroke-linecap="round" opacity="0.45"/>
+const FONT = 'font-family="-apple-system, Helvetica Neue, Helvetica, sans-serif" font-size="6.2" font-weight="700" text-anchor="middle" dominant-baseline="central"';
+
+const outlineIcon = (color: string, label: string) => `<svg width="16" height="16" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+  <rect x="1" y="2" width="14" height="12" rx="2" stroke="${color}" stroke-width="1.2" fill="none" opacity="0.6"/>
+  <text x="8" y="8.4" ${FONT} fill="${color}">${label}</text>
 </svg>
 `;
 
-const currentIcon = (color: string) => `<svg width="16" height="16" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
-  <rect x="1" y="2" width="14" height="12" rx="2" fill="${color}"/>
-  <line x1="1" y1="5.5" x2="15" y2="5.5" stroke="#1e1e1e" stroke-width="1.0" stroke-opacity="0.3"/>
-  <line x1="4" y1="8" x2="12" y2="8" stroke="#1e1e1e" stroke-width="1.2" stroke-linecap="round" stroke-opacity="0.5"/>
-  <line x1="4" y1="10.5" x2="10" y2="10.5" stroke="#1e1e1e" stroke-width="1.2" stroke-linecap="round" stroke-opacity="0.5"/>
+const currentIcon = (color: string, label: string) => `<svg width="16" height="16" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+  <rect x="0.5" y="1.5" width="15" height="13" rx="2.5" fill="${color}"/>
+  <text x="8" y="8.4" ${FONT} fill="#1e1e1e" fill-opacity="0.85">${label}</text>
 </svg>
 `;
+
+// Letters and digits only, so the label needs no XML escaping.
+export const slotLabel = (workspaceName: string) =>
+  workspaceName.replace(/[^\p{L}\p{N}]/gu, '').slice(0, 3).toUpperCase();
 
 // Menu icons are fixed file paths in package.json, so the files themselves are
 // rewritten to carry each window's Peacock color.
@@ -90,8 +92,9 @@ export class EditorTitleManager {
     for (let i = 0; i < MAX_SLOTS; i++) {
       const peacock = windows[i]?.color;
       const color = peacock && /^#[0-9a-f]{3,8}$/i.test(peacock) ? peacock : SLOT_COLORS[i];
-      writeIfChanged(path.join(this.slotsDir, `slot${i}.svg`), outlineIcon(color));
-      writeIfChanged(path.join(this.slotsDir, `slot${i}_cur.svg`), currentIcon(color));
+      const label = slotLabel(windows[i]?.workspaceName ?? '');
+      writeIfChanged(path.join(this.slotsDir, `slot${i}.svg`), outlineIcon(color, label));
+      writeIfChanged(path.join(this.slotsDir, `slot${i}_cur.svg`), currentIcon(color, label));
     }
 
     for (let i = 0; i < MAX_SLOTS; i++) {
