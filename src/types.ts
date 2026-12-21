@@ -8,3 +8,10 @@ export interface WindowInfo {
   uri?: string; // set for windows on other desktops, which are focused through VS Code
   workspaceFile?: boolean;
 }
+
+// A title bar position and the workspace that owns it. window is set while that workspace is open.
+export interface SlotInfo {
+  name: string;
+  color?: string;
+  window?: WindowInfo;
+}

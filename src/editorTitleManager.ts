@@ -1,11 +1,9 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as vscode from 'vscode';
-import { discoverWindows } from './windowDiscovery';
+import { discoverWindows, MAX_SLOTS } from './windowDiscovery';
 import { switchToWindow } from './windowSwitcher';
-import { WindowInfo } from './types';
-
-const MAX_SLOTS = 10;
+import { SlotInfo, WindowInfo } from './types';
 
 // Fallback for windows without a Peacock color; same as the shipped slot SVGs.
 const SLOT_COLORS = ['#E06C75', '#E5C07B', '#61AFEF', '#98C379', '#C678DD', '#56B6C2', '#D19A66', '#BE5046', '#528BFF', '#ABB2BF'];
@@ -53,7 +51,7 @@ function writeIfChanged(file: string, content: string): void {
 
 export class EditorTitleManager {
   private disposables: vscode.Disposable[] = [];
-  private windowData: WindowInfo[] = [];
+  private windowData: (WindowInfo | undefined)[] = [];
   private warnedAboutPermission = false;
   private slotsDir: string;
   private manifestPath: string | undefined;
@@ -82,9 +80,9 @@ export class EditorTitleManager {
   }
 
   async refresh(): Promise<void> {
-    let windows: WindowInfo[];
+    let slots: SlotInfo[];
     try {
-      windows = await discoverWindows();
+      slots = await discoverWindows();
     } catch (err: any) {
       // switch_window exits with 2 when Accessibility permission is missing
       if (err?.code === 2 && !this.warnedAboutPermission) {
@@ -99,19 +97,19 @@ export class EditorTitleManager {
           }
         });
       }
-      windows = [];
+      slots = [];
     }
 
-    this.windowData = windows;
+    this.windowData = slots.map(s => s.window);
     const config = vscode.workspace.getConfiguration('switchItEasy');
     const customLabels = config.get<Record<string, unknown>>('labels', {});
     const hoverNames = config.get<Record<string, unknown>>('hoverNames', {});
     const hoverTitles: string[] = [];
 
     for (let i = 0; i < MAX_SLOTS; i++) {
-      const peacock = windows[i]?.color;
+      const peacock = slots[i]?.color;
       const color = peacock && /^#[0-9a-f]{3,8}$/i.test(peacock) ? peacock : SLOT_COLORS[i];
-      const name = windows[i]?.workspaceName ?? '';
+      const name = slots[i]?.name ?? '';
       const custom = customLabels[name];
       const label = typeof custom === 'string' && custom.trim()
         ? Array.from(custom.trim()).slice(0, MAX_LABEL_LENGTH).join('')
@@ -124,7 +122,7 @@ export class EditorTitleManager {
     this.writeHoverTitles(hoverTitles);
 
     for (let i = 0; i < MAX_SLOTS; i++) {
-      const win = windows[i];
+      const win = slots[i]?.window;
       const visible = !!win;
       const current = visible && win.isCurrent;
       vscode.commands.executeCommand('setContext', `switchItEasy.slot${i}visible`, visible);
@@ -134,6 +132,7 @@ export class EditorTitleManager {
 
   // Hover text is the command title from package.json, which VS Code reads only when a
   // window loads. Rewriting the installed manifest makes new titles show after a reload.
+  // Slots keep their workspace, so a title stays right unless its slot gets a new owner.
   private writeHoverTitles(titles: string[]): void {
     if (!this.manifestPath) { return; }
     try {

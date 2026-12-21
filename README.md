@@ -27,7 +27,7 @@ You're a developer. You have 5, 6, maybe 8 VS Code windows open at once — one 
 - **Up to 10 windows** displayed as color-coded icons in the title bar
 - **One-click switching** — click an icon, instantly jump to that window
 - **Visual current window indicator** — solid filled icon for the active window, subtle outlines for others
-- **Alphabetically sorted** by workspace name — consistent order across all your windows
+- **Fixed positions**: each workspace keeps its slot, so icons never move when you open or close a window
 - **Blazing fast** — native Swift binary for window discovery (~90ms) and switching (~150ms)
 - **Auto-refresh** — window list updates every 5 seconds and on window focus
 - **Works everywhere** — VS Code, Cursor, Windsurf, and other Electron-based editors
@@ -46,7 +46,7 @@ You're a developer. You have 5, 6, maybe 8 VS Code windows open at once — one 
 | Before | After |
 |--------|-------|
 | `Cmd+Tab` through 8 identical VS Code icons | One click on a distinct colored icon |
-| Squinting at Mission Control thumbnails | Alphabetically sorted, always in the same position |
+| Squinting at Mission Control thumbnails | Each project always in the same position |
 | 2-3 seconds to find the right window | ~150ms to switch — faster than your eye can blink |
 | Breaking your flow every time | Stay in your editor, stay in the zone |
 
@@ -85,7 +85,7 @@ A: The extension needs to read window titles and switch focus between windows. m
 A: Yes! It works with any Electron-based code editor — VS Code, Cursor, Windsurf, and others.
 
 **Q: What if I have more than 10 windows?**
-A: The extension displays up to 10 windows. They're sorted alphabetically by workspace name, so the first 10 in alphabetical order are shown.
+A: The extension displays up to 10 windows. Each workspace keeps its slot after its window closes. When all 10 slots are taken, a new workspace takes the slot of the workspace you used least recently, if that one is not open. With 10 windows open, an 11th gets no icon.
 
 **Q: Will it slow down my editor?**
 A: No. The window discovery runs in a background process and takes ~90ms. The 5-second polling interval has negligible performance impact.
